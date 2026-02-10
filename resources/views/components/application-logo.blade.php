@@ -1,0 +1,1 @@
+<img src="{{ asset('rebes.png') }}" {{ $attributes }} alt="Logo" />
