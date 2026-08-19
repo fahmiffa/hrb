@@ -18,6 +18,23 @@ Route::get('server-time', function () {
     ]);
 });
 
+Route::get('app-version', function () {
+    $version = \App\Models\Config::where('key', 'app_version')->value('value') ?? '1.0.0';
+    $minVersion = \App\Models\Config::where('key', 'app_min_version')->value('value') ?? '1.0.0';
+    $updateUrl = \App\Models\Config::where('key', 'app_update_url')->value('value') ?? 'https://play.google.com/store/apps/details?id=com.murika.elmu';
+    $updateMessage = \App\Models\Config::where('key', 'app_update_message')->value('value') ?? 'Versi baru aplikasi HRB telah tersedia. Silakan perbarui aplikasi Anda untuk melanjutkan.';
+    $forceUpdate = (bool)(\App\Models\Config::where('key', 'app_force_update')->value('value') ?? true);
+
+    return response()->json([
+        'success' => true,
+        'version' => $version,
+        'min_version' => $minVersion,
+        'update_url' => $updateUrl,
+        'message' => $updateMessage,
+        'force_update' => $forceUpdate,
+    ]);
+});
+
 Route::group([
     'middleware' => 'api',
     'prefix' => 'auth'

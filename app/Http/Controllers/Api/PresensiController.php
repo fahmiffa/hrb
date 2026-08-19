@@ -255,11 +255,30 @@ class PresensiController extends Controller
             ], 422);
         }
 
-        // 8. Create Attendance Record
+        // 8. Handle Photo Upload & Server-Side Compression
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $fileName = 'selfie_' . $user->id . '_' . $status . '_' . time() . '.jpg';
+            $destinationDir = storage_path('app/public/presensi');
+
+            if (!file_exists($destinationDir)) {
+                mkdir($destinationDir, 0755, true);
+            }
+
+            $destinationPath = $destinationDir . '/' . $fileName;
+
+            // Compress image using GD (max 600x600, quality 75)
+            $this->compressAndSaveImage($file->getPathname(), $destinationPath, 600, 600, 75);
+            $photoPath = 'presensi/' . $fileName;
+        }
+
+        // 9. Create Attendance Record
         $presensi = Presensi::create([
             'user_id' => $user->id,
             'jadwal_id' => $jadwal->id,
             'status' => $status,
+            'photo' => $photoPath,
             'jam' => $now->toTimeString(),
             'tanggal' => $tanggal,
         ]);
@@ -271,9 +290,63 @@ class PresensiController extends Controller
                 'jam' => $presensi->jam,
                 'tanggal' => $presensi->tanggal,
                 'status' => $presensi->status,
+                'photo_url' => $presensi->photo_url,
                 'distance' => round($distance, 1),
             ]
         ]);
+    }
+
+    /**
+     * Helper server-side image compression using PHP GD
+     */
+    private function compressAndSaveImage(string $sourcePath, string $destinationPath, int $maxWidth, int $maxHeight, int $quality): void
+    {
+        $imageInfo = @getimagesize($sourcePath);
+        if (!$imageInfo) {
+            copy($sourcePath, $destinationPath);
+            return;
+        }
+
+        $mime = $imageInfo['mime'];
+        switch ($mime) {
+            case 'image/jpeg':
+            case 'image/jpg':
+                $srcImage = @imagecreatefromjpeg($sourcePath);
+                break;
+            case 'image/png':
+                $srcImage = @imagecreatefrompng($sourcePath);
+                break;
+            case 'image/webp':
+                $srcImage = @imagecreatefromwebp($sourcePath);
+                break;
+            default:
+                copy($sourcePath, $destinationPath);
+                return;
+        }
+
+        if (!$srcImage) {
+            copy($sourcePath, $destinationPath);
+            return;
+        }
+
+        $srcWidth  = imagesx($srcImage);
+        $srcHeight = imagesy($srcImage);
+
+        $ratio = min($maxWidth / $srcWidth, $maxHeight / $srcHeight, 1.0);
+        $dstWidth  = (int) round($srcWidth * $ratio);
+        $dstHeight = (int) round($srcHeight * $ratio);
+
+        $dstImage = imagecreatetruecolor($dstWidth, $dstHeight);
+
+        $white = imagecolorallocate($dstImage, 255, 255, 255);
+        imagefilledrectangle($dstImage, 0, 0, $dstWidth, $dstHeight, $white);
+
+        imagecopyresampled($dstImage, $srcImage, 0, 0, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight);
+
+        imagejpeg($dstImage, $destinationPath, $quality);
+
+        imagedestroy($srcImage);
+        imagedestroy($dstImage);
     }
 
     /**

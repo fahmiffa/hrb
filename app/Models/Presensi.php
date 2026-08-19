@@ -10,9 +10,20 @@ class Presensi extends Model
         'user_id',
         'jadwal_id',
         'status',
+        'photo',
         'jam',
         'tanggal',
     ];
+
+    protected $appends = ['photo_url'];
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        if ($this->photo) {
+            return asset('storage/' . $this->photo);
+        }
+        return null;
+    }
 
     public function user()
     {
