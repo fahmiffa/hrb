@@ -30,7 +30,7 @@ class LoginForm extends Form
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(array_merge($this->only(['email', 'password']), ['status' => 1]), $this->remember)) {
+        if (! Auth::attempt(array_merge($this->only(['email', 'password']), ['status' => 1, 'role' => 0]), $this->remember)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

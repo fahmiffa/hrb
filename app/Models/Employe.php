@@ -18,7 +18,18 @@ class Employe extends Model
         'email',
         'hp',
         'tanggal_lahir',
+        'avatar',
     ];
+
+    protected $appends = ['avatar_url'];
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if ($this->avatar) {
+            return asset('storage/' . $this->avatar);
+        }
+        return null;
+    }
 
     public function position()
     {

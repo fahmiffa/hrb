@@ -19,4 +19,15 @@ class Lembur extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function lemburEmployees()
+    {
+        return $this->hasMany(LemburEmployee::class);
+    }
+
+    public function employees()
+    {
+        return $this->belongsToMany(Employe::class, 'lembur_employees', 'lembur_id', 'employe_id');
+    }
 }
+

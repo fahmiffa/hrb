@@ -15,4 +15,17 @@ class Salary extends Model
     {
         return $this->belongsTo(Position::class, 'positions_id');
     }
+
+    public function parameters()
+    {
+        return $this->hasMany(SalaryParameter::class)->orderBy('urutan');
+    }
+
+    /**
+     * Hitung total nominal dari semua parameter.
+     */
+    public function getTotalParameterAttribute(): float
+    {
+        return (float) $this->parameters->sum('nominal');
+    }
 }
