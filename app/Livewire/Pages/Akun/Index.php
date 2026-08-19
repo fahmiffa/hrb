@@ -13,7 +13,7 @@ class Index extends Component
 {
     use WithPagination;
 
-    public $name, $email, $password, $role = 1, $status = 1, $user_id;
+    public $name, $email, $password, $role = 1, $status = 1, $is_lock = false, $device_id, $user_id;
     public $isOpen = false;
     public $isEdit = false;
     public $search = '';
@@ -61,6 +61,8 @@ class Index extends Component
         $this->password = '';
         $this->role = 1;
         $this->status = 1;
+        $this->is_lock = false;
+        $this->device_id = null;
         $this->user_id = null;
         $this->isEdit = false;
         $this->resetErrorBag();
@@ -82,6 +84,7 @@ class Index extends Component
             'password' => Hash::make($this->password),
             'role' => 1,
             'status' => $this->status,
+            'is_lock' => (bool) $this->is_lock,
         ]);
 
         session()->flash('message', 'Akun berhasil dibuat.');
@@ -96,9 +99,33 @@ class Index extends Component
         $this->email = $user->email;
         $this->role = $user->role;
         $this->status = $user->status;
+        $this->is_lock = (bool) $user->is_lock;
+        $this->device_id = $user->device_id;
         $this->isEdit = true;
 
         $this->openModal();
+    }
+
+    public function toggleLock($id)
+    {
+        $user = User::findOrFail($id);
+        $newStatus = !$user->is_lock;
+        $user->update(['is_lock' => $newStatus]);
+        if ($newStatus) {
+            session()->flash('message', 'Akses reset & ganti perangkat untuk akun ' . $user->name . ' berhasil diaktifkan.');
+        } else {
+            session()->flash('message', 'Akun ' . $user->name . ' dikunci ke perangkat saat ini.');
+        }
+    }
+
+    public function resetDevice($id)
+    {
+        $user = User::findOrFail($id);
+        $user->update([
+            'device_id' => null,
+            'is_lock' => true,
+        ]);
+        session()->flash('message', 'Device ID akun ' . $user->name . ' berhasil direset.');
     }
 
     public function update()
@@ -123,6 +150,7 @@ class Index extends Component
             'email' => $this->email,
             'role' => $this->role,
             'status' => $this->status,
+            'is_lock' => (bool) $this->is_lock,
         ];
 
         if ($this->password) {

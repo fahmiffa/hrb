@@ -46,6 +46,8 @@ class User extends Authenticatable implements JWTSubject
         'role',
         'status',
         'avatar',
+        'device_id',
+        'is_lock',
     ];
 
     protected $appends = ['avatar_url'];
@@ -78,6 +80,7 @@ class User extends Authenticatable implements JWTSubject
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_lock' => 'boolean',
         ];
     }
 

@@ -17,12 +17,68 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->only('email', 'password');
+        $deviceId = $request->input('device_id');
 
         if (!$token = auth('api')->attempt($credentials)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
+        $user = auth('api')->user();
+
+        // Validasi status aktif
+        if ($user->status !== 1) {
+            auth('api')->logout();
+            return response()->json(['error' => 'Akun dinonaktifkan'], 403);
+        }
+
+        // Jika is_lock = true, user diizinkan login dari perangkat manapun (unlock mode)
+        // Jika is_lock = false (default terkunci), periksa kecocokan device_id
+        if (!$user->is_lock) {
+            if ($user->device_id && $deviceId && $user->device_id !== $deviceId) {
+                auth('api')->logout();
+                return response()->json([
+                    'error' => 'device_mismatch',
+                    'message' => 'Perangkat tidak dikenali. Hubungi administrator untuk membuka akses.',
+                ], 403);
+            }
+        }
+
+        // Jika device_id user belum ada, daftarkan otomatis
+        if (empty($user->device_id) && !empty($deviceId)) {
+            $user->update([
+                'device_id' => $deviceId,
+                'is_lock' => false,
+            ]);
+        }
+
         return $this->respondWithToken($token);
+    }
+
+    /**
+     * Register or update device_id for the authenticated user.
+     */
+    public function registerDevice(Request $request)
+    {
+        $request->validate([
+            'device_id' => 'required|string|max:255',
+        ]);
+
+        $user = auth('api')->user();
+        if (!$user) {
+            return response()->json(['error' => 'Unauthenticated'], 401);
+        }
+
+        // Update device_id dan reset is_lock ke false setelah berhasil register perangkat baru
+        $user->update([
+            'device_id' => $request->device_id,
+            'is_lock' => false,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Perangkat berhasil didaftarkan.',
+            'user' => $user,
+        ]);
     }
 
     /**

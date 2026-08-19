@@ -27,6 +27,7 @@ Route::group([
     Route::post('refresh', [AuthController::class, 'refresh']);
     Route::post('me', [AuthController::class, 'me']);
     Route::post('avatar', [AuthController::class, 'updateAvatar']);
+    Route::post('register-device', [AuthController::class, 'registerDevice']);
 });
 
 Route::group([
