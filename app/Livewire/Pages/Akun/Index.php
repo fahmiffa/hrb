@@ -20,10 +20,17 @@ class Index extends Component
 
     public function render()
     {
-        $users = User::where('name', 'like', '%' . $this->search . '%')
-            ->orWhere('email', 'like', '%' . $this->search . '%')
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+
+        $users = User::where('role', 1)
+        ->when($this->search, function ($query) {
+            $query->where(function ($query) {
+                $query->where('name', 'like', '%' . $this->search . '%')
+                    ->orWhere('email', 'like', '%' . $this->search . '%');
+            });
+        })
+        ->orderBy('created_at', 'desc')
+        ->paginate(10);
+        
 
         return view('livewire.pages.akun.index', [
             'users' => $users,
@@ -65,7 +72,7 @@ class Index extends Component
             'name' => 'required',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'role' => 'required|in:0,1',
+            'role' => 'required|in:1',
             'status' => 'required|in:0,1',
         ]);
 
@@ -73,7 +80,7 @@ class Index extends Component
             'name' => $this->name,
             'email' => $this->email,
             'password' => Hash::make($this->password),
-            'role' => $this->role,
+            'role' => 1,
             'status' => $this->status,
         ]);
 
